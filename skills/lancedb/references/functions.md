@@ -12,7 +12,8 @@ Use the installation instructions for the deployed release, and inspect the inst
 Registration and worker execution require Enterprise support; upgrading the client alone is insufficient.
 Python authors Functions. Do not infer TypeScript or Rust authoring support from their refresh or inspection APIs.
 
-This reference was checked on 2026-11-23 against the public SDK documentation at commit `de81c35ba09eee802b2e916800e6d61c75b714e2`.
+The initial review used public SDK documentation at commit `de81c35ba09eee802b2e916800e6d61c75b714e2` on 2026-11-23.
+Binding and GPU guidance was rechecked against Enterprise documentation source revision `45122725dc` on 2026-12-08.
 Documentation on `main` can describe unreleased capabilities. Match each example to the deployed release.
 
 ## Register, bind, and refresh
@@ -42,7 +43,9 @@ rows = table.search().select(["value", "doubled"]).limit(10).to_list()
 
 `create_function_async(...).wait()` is the asynchronous registration-job alternative.
 Registration publishes a version; calling that version with named `col(...)` inputs creates a binding.
-One `add_columns` call declares one Function binding. It does not fill existing rows.
+On supporting releases, one `add_columns` mapping can declare several Function bindings atomically. Use separate calls on older releases.
+One Function can also return a struct to declare several output columns. Declarations do not fill existing rows.
+For a materialized view, put the Function call in its defining query; do not attach a separate binding to the view table.
 Use `refresh_column_async(...).wait()` for Enterprise, rather than the blocking `refresh_column` method.
 Inspect row failures and remaining work after completion; a completed job does not establish that every row succeeded.
 Use `db.get_function(name, version=...)` to select an explicit published version.
@@ -103,10 +106,12 @@ Follow the release's [Secrets walkthrough](https://docs.lancedb.com/enterprise/f
 
 Discover configured GPU classes with `db.list_gpu_classes()` or `SHOW GPU CLASSES` when supported and authorized.
 Use `@function(gpu=True, gpu_class="configured-class")` with a returned class name.
-For a refresh, select `gpu_class` and an aggregate `gpu_count`, or use the release's supported resource budget.
-The budget caps resources across workers; it does not request that many GPUs in one Python process.
+On supporting releases, `gpu_count` requests devices together for each worker; `total_gpu_count` caps GPUs across workers.
+For example, `gpu_count=2, total_gpu_count=4` permits at most two workers with two GPUs each.
+CPU and memory budgets can reduce that worker count. Check SDK signatures before passing these options.
 Configured classes describe placement options, not currently free capacity.
-Do not invent a per-worker multi-GPU option or assume model memory spans devices.
+Multi-GPU allocation requires a supporting SDK, server, and configured class. The Function must distribute its model across the allocated devices.
+Do not assume that allocation automatically combines device memory.
 
 ## Chunkers and automatic refresh
 
@@ -124,7 +129,8 @@ Check the release's refresh rules before estimating work or promising freshness.
 
 For each Enterprise release, compare this reference with the matching documentation and supported SDK versions.
 Recheck registration, signatures, binding, refresh defaults, error records, Secrets, GPU budgets, and automatic refresh.
-Run the Functions trigger prompts in the agent eval suite and inspect reference selection before accepting an update.
+Run the Functions trigger prompts and the applicable functional evaluation in the agent eval suite.
+Inspect reference selection before accepting an update. A submitted refresh job does not verify Function execution or completed outputs.
 Record the reviewed release and source revision here. Coordinate recurring documentation review with UAX-245.
 
 Canonical sources:
