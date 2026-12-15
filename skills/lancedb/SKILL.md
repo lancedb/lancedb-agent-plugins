@@ -38,6 +38,15 @@ Do NOT assume local-only table helpers exist on remote tables. If the user asks 
 10. If reviewing an existing file or repo, run `scripts/check_materialization.py` on the relevant paths and inspect each finding before editing.
 11. Cross-check unfamiliar or non-trivial API claims against the source tree instead of relying on memory.
 
+## Text embeddings for semantic search
+
+For semantic search, use a pretrained semantic embedding model unless the user specifies another method.
+TF–IDF, token counts, and feature hashes represent lexical overlap; do not substitute them for semantic embeddings.
+For an unspecified text-vector task, state the intended search behavior when selecting the model.
+Use the same model, revision, and preprocessing for stored text and search queries.
+If the selected model is unavailable, report the blocker instead of silently changing the representation.
+Verify that vectors remain associated with their source rows after ingestion.
+
 ## Core Portability Rule
 
 Do not write code that assumes a local table API will exist on a remote table. Remote tables can be very large, so whole-table materialization helpers are intentionally unavailable or unsafe.
